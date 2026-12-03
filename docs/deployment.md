@@ -1,6 +1,6 @@
 # Website and API deployment
 
-The public website and the NestJS API are separate applications in this repository. The website has no administrator dashboard. Browser discovery, photographs, calculators and enquiry submissions use the website's narrow `/api/backend/v1/...` gateway. Its server-side `BACKEND_INTERNAL_URL` must point to the running Nest API origin, without an `/api/v1` suffix. Never put database credentials into a `NEXT_PUBLIC_*` variable.
+The public website and the NestJS API are separate applications in this repository. Browser discovery, photographs, calculators and enquiry submissions use the website's narrow `/api/backend/v1/...` gateway. Team and administrator workspaces have separate `/api/team` and `/api/admin` gateways. The server-side `BACKEND_INTERNAL_URL` must point to the running Nest API origin, without an `/api/v1` suffix. Never put database credentials into a `NEXT_PUBLIC_*` variable.
 
 ## Replit workspace
 
@@ -38,13 +38,19 @@ Published filesystem writes must not be treated as durable storage. Replit expli
 
 Use the confirmed Vercel team and link this GitHub repository. The frontend root is `apps/web`, the framework is Next.js, and the runtime is Node 24. The website needs the private server environment variable `BACKEND_INTERNAL_URL`, pointing to a reachable deployed Nest API. It cannot reach `127.0.0.1` on the developer's computer. A deployment that renders empty/error states because its API is absent is not a fully connected deployment.
 
+For the `amir-d3b0` deployment, import only the `apps/web` Next.js application. Use `npm ci --include=dev` as the install command and `npm run build` as the build command. The workspace's `engines.node` selects Node 24 even when Vercel's default changes. Enable access to files outside the root directory so npm workspaces can resolve `packages/rich-content`.
+
+Set `BACKEND_INTERNAL_URL=https://oriva-demo-site-gzbz.onrender.com`, and set `NEXT_PUBLIC_SITE_URL` and `AUTH_BACKEND_ORIGIN` to the final canonical HTTPS website origin. The Render API serves `/api/v1` directly, so the default `BACKEND_API_PREFIX` should be retained. No PostgreSQL or Redis credentials belong in the Vercel frontend project.
+
 Vercel Services can alternatively deploy Next and Nest together with a private service binding. This is a beta feature, and still requires external persistent PostgreSQL, shared Redis, durable image storage and appropriate outbox execution. Do not expose database credentials or private binding variables to browser JavaScript. See [Vercel Services](https://vercel.com/docs/services).
 
-The website gateway deliberately excludes administrator routes and does not forward browser authentication credentials. Its current backend IP limits see the gateway as a client. Before increasing production traffic, introduce a verified client-identity mechanism between the trusted gateway and API; do not blindly accept arbitrary forwarded-IP headers from the public internet.
+The public discovery gateway excludes administrator routes and does not forward browser authentication credentials. The separate team/admin gateways retain their HttpOnly session-cookie and Origin checks. Without a shared `WEB_GATEWAY_SECRET`, backend IP limits see the gateway as a client. Do not blindly accept arbitrary forwarded-IP headers from the public internet.
 
 ## Render demonstration API
 
 The repository's `render.yaml` creates only the `oriva-demo-api` free Node web service in Frankfurt. It references the already-created `oriva-demo-db` PostgreSQL and `oriva-demo-redis` Key Value instances in the confirmed workspace; it does not declare, replace or adopt those datastores. Blueprint references supply their internal connection strings without committing credentials. Render permits references to existing workspace resources outside a Blueprint. All three resources must remain in the same workspace and region. See the [Blueprint specification](https://render.com/docs/blueprint-spec) and [private networking](https://render.com/docs/private-network).
+
+The active Blueprint uses `render.preview.yaml` and retains its original logical service name, `oriva-demo-site`, which Render created as `oriva-demo-site-gzbz`. It now builds and starts only the Nest API with `--api-only`; its health check is `/api/v1/health/ready`. This reuses the existing service and datastores while the frontend is hosted on Vercel. Keep the two explicit Vercel website origins in `CORS_ORIGINS` aligned with the project's assigned production domains.
 
 The build installs only the API workspace, generates Prisma, compiles Nest, applies reviewed migrations and explicitly seeds this dedicated fictional demonstration database. Only that seed command receives `NODE_ENV=development SEED_DEMO=true`; the running API remains in production mode. This build-time seed is specific to this demonstration service and must be removed before repointing it at a real business database. The start command restores the immutable illustration cache and serves the real API on Render's injected public `PORT` with host `0.0.0.0`.
 

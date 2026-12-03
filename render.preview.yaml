@@ -1,5 +1,5 @@
-# Temporary full-website preview while the Vercel team cannot create resources.
-# Existing PostgreSQL and Key Value instances are referenced, never managed here.
+# Existing Render service now runs the Nest API for the Vercel Next.js frontend.
+# Keep its logical name to retain the existing service and database references.
 services:
   - type: web
     name: oriva-demo-site
@@ -9,15 +9,14 @@ services:
     repo: https://github.com/AmirRiahi2008/real-state
     branch: master
     autoDeployTrigger: commit
-    healthCheckPath: /api/backend/v1/health/ready
+    healthCheckPath: /api/v1/health/ready
     buildCommand: >-
-      npm ci --include=dev &&
+      npm ci --workspace=@real-estate/api --include-workspace-root=false --include=dev &&
       npm run db:generate -w @real-estate/api &&
       npm run build -w @real-estate/api &&
-      npm run build -w @real-estate/web &&
       npm run db:deploy -w @real-estate/api &&
       NODE_ENV=development SEED_DEMO=true npm run db:seed -w @real-estate/api
-    startCommand: node scripts/start-replit.mjs
+    startCommand: node scripts/start-replit.mjs --api-only
     envVars:
       - key: NODE_VERSION
         value: 24.22.1
@@ -51,20 +50,11 @@ services:
       - key: RATE_LIMIT_NAMESPACE
         value: oriva-demo:rate
       - key: CORS_ORIGINS
-        fromService:
-          type: web
-          name: oriva-demo-site
-          envVarKey: RENDER_EXTERNAL_URL
+        value: https://oriva-real-estate.vercel.app,https://oriva-real-estate-amir-d3b0.vercel.app
       - key: FRONTEND_URL
-        fromService:
-          type: web
-          name: oriva-demo-site
-          envVarKey: RENDER_EXTERNAL_URL
+        value: https://oriva-real-estate.vercel.app
       - key: NEXT_PUBLIC_SITE_URL
-        fromService:
-          type: web
-          name: oriva-demo-site
-          envVarKey: RENDER_EXTERNAL_URL
+        value: https://oriva-real-estate.vercel.app
       - key: UPLOAD_DIR
         value: uploads
       - key: MAX_UPLOAD_BYTES
